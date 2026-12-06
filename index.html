@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>noise bUild</title>
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0a09">
+<style>
+  :root { --bg: #0b0a09; --panel: rgba(255,255,255,.035); --line: rgba(255,255,255,.08); --txt: #ece8e3; --dim: #8d8780; --mix: #8b5a2b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 22px 60px; }
+  header { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .logo { line-height: .86; font-weight: 800; letter-spacing: -.02em; }
+  .logo b { display: block; font-size: 30px; }
+  .logo span { display: block; font-size: 30px; }
+  .logo span i { font-style: normal; }
+  #play { width: 74px; height: 74px; border-radius: 50%; border: 0; cursor: pointer; background: var(--mix);
+    box-shadow: 0 0 0 0 var(--mix), 0 0 50px -6px var(--mix); transition: background .6s, transform .15s; display: grid; place-items: center; }
+  #play:hover { transform: scale(1.05); }
+  #play svg { width: 30px; height: 30px; fill: #0b0a09; }
+  .hstat { color: var(--dim); font-size: 13px; }
+  .hstat strong { color: var(--txt); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .grow { flex: 1; }
+  .globals { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .g { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .g input { width: 120px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); font-weight: 600; margin: 34px 0 12px; display: flex; gap: 10px; align-items: baseline; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset { background: var(--panel); border: 1px solid var(--line); color: var(--txt); border-radius: 999px; padding: 8px 14px; cursor: pointer; font: inherit; display: flex; gap: 8px; align-items: center; }
+  .preset:hover { border-color: rgba(255,255,255,.25); }
+  .preset .dots { display: flex; gap: 3px; } .preset .dots i { width: 8px; height: 8px; border-radius: 50%; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; cursor: pointer;
+    transition: border-color .25s, background .25s, box-shadow .25s; overflow: hidden; user-select: none; }
+  .card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); opacity: .9; }
+  .card:hover { border-color: rgba(255,255,255,.2); }
+  .card.on { background: color-mix(in srgb, var(--c) 13%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 34px -14px var(--c); }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .sw { width: 26px; height: 26px; border-radius: 8px; background: var(--c); flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .name { font-weight: 700; font-size: 16px; }
+  .ev { margin-left: auto; font-size: 10.5px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; }
+  .ev.s { color: #9be0b0; border-color: rgba(155,224,176,.35); }
+  .ev.m { color: #e8d38a; border-color: rgba(232,211,138,.35); }
+  .line { margin: 8px 0 4px; }
+  .hz { font-size: 11.5px; color: var(--dim); font-family: ui-monospace, Consolas, monospace; }
+  .ctl { display: none; margin-top: 10px; gap: 10px; }
+  .card.on .ctl { display: grid; grid-template-columns: 1fr 1fr; }
+  .ctl label { font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; display: flex; flex-direction: column; gap: 2px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 18px; background: transparent; width: 100%; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: rgba(255,255,255,.14); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--c, #ddd); margin-top: -5px; border: 0; }
+  .timers { display: flex; gap: 6px; flex-wrap: wrap; }
+  .timers button { background: var(--panel); border: 1px solid var(--line); color: var(--txt); border-radius: 8px; padding: 6px 11px; cursor: pointer; font: inherit; font-size: 12.5px; }
+  .timers button.sel { background: var(--txt); color: var(--bg); }
+  .note { margin-top: 38px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; color: var(--dim); font-size: 12.5px; }
+  .note div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .note b { color: var(--txt); }
+  .phones { font-size: 11px; color: var(--dim); }
+  kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  @media (max-width: 600px) {
+    main { padding: 18px 14px 50px; } header { gap: 14px; } .grow { display: none; }
+    .globals { width: 100%; justify-content: space-between; } .g input { width: 100px; }
+    .grid { grid-template-columns: minmax(0, 1fr); } .card.on .ctl { grid-template-columns: 1fr 1fr; }
+    #pocket { padding: 10px 14px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<main>
+  <header>
+    <div class="logo"><b>noise</b><span>b<i>U</i>ild</span></div>
+    <button id="play" title="Play / pause (Space)"><svg id="ico" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div>
+      <div class="hstat">now <strong id="nowmix">nothing</strong></div>
+      <div class="hstat">session <strong id="sess">0:00</strong> · today <strong id="today">0 min</strong> · timer <strong id="left">∞</strong></div>
+    </div>
+    <div class="grow"></div>
+    <div class="timers"><button id="pocket" title="Plays a seamless rendered loop like a song: keeps going with the phone screen off, lock-screen controls. Changes take ~1 s to mix in.">screen-off mode</button></div>
+    <div class="globals">
+      <label class="g">volume<input id="master" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+      <label class="g">width (stereo)<input id="width" type="range" min="0" max="1" step="0.01" value="1"></label>
+      <label class="g">alive (slow drift)<input id="drift" type="range" min="0" max="1" step="0.01" value="0.3"></label>
+    </div>
+  </header>
+
+  <h2>mixes <small>one click = start</small></h2>
+  <div class="presets" id="presets"></div>
+
+  <h2>noise colours <small>click to layer · tone = darker ↔ brighter</small></h2>
+  <div class="grid" id="colours"></div>
+
+  <h2>nature</h2>
+  <div class="grid" id="nature"></div>
+
+  <h2>brainwave beats <small>binaural · <b>headphones needed</b> · one at a time</small></h2>
+  <div class="grid" id="beats"></div>
+  <div class="phones" style="margin-top:8px">Carrier <input id="carrier" type="range" min="80" max="400" step="1" value="180" style="width:160px;vertical-align:middle"> <span id="carrierv">180 Hz</span> - left ear gets carrier − beat/2, right ear carrier + beat/2, your brainstem hears the difference.</div>
+
+  <h2>timer <small>fades out over the last minute</small></h2>
+  <div class="timers" id="timers"></div>
+
+  <div class="note">
+    <div><b>Honest science.</b> Strong: noise masks distractions, and steady sound calms many people. Some studies: white noise helps some ADHD brains (stochastic resonance); pink noise can deepen slow-wave sleep. Mixed: binaural beats. Not shown: noise lowering inflammation directly - but less stress and better sleep do lower inflammation markers, so the path is indirect.</div>
+    <div><b>Protect your ears.</b> For 3 h sessions keep it just loud enough to cover the room - roughly conversation level or lower. If your ears ring afterwards it was too loud.</div>
+    <div><b>Keys.</b> <kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>7</kbd> mixes · <kbd>↑</kbd><kbd>↓</kbd> volume. <b>Phone:</b> screen-off mode is on by default - it mixes a seamless 75 s loop and plays it like music, so it keeps going with the screen off and shows lock-screen controls. Generated live, never loops, no ads, works with the tab in the background.</div>
+  </div>
+</main>
+<script src="noise-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
